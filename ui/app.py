@@ -1,146 +1,114 @@
 import streamlit as st
-import sys, os, re
-import time
+import sys, os, time
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.crew import build_crew
-from src.tools.github_tool import GitHubPRTool
+from src.tools.market_tool import MarketResearchTool
 
-
-def extract_code(text: str) -> str:
-    match = re.search(r"```python(.*?)```", text, re.DOTALL)
-    if match:
-        return match.group(1).strip()
-    return text.strip()
 
 def stream_text(text, placeholder, delay=0.01):
-    """Simulate typing effect"""
     output = ""
     for char in text:
         output += char
         placeholder.markdown(output)
         time.sleep(delay)
 
+
 def split_sections(text):
     sections = {
-        "code": "",
-        "review": "",
-        "tests": ""
+        "analysis": "",
+        "investigation": "",
+        "report": ""
     }
 
-    if "### BACKEND CODE ###" in text:
-        parts = text.split("### BACKEND CODE ###")
-        sections["code"] = parts[-1]
+    if "### ANALYSIS ###" in text:
+        sections["analysis"] = text.split("### ANALYSIS ###")[-1]
 
-    # if "### REVIEW ###" in text:
-    #     parts = text.split("### REVIEW ###")
-    #     sections["review"] = parts[-1]
-    #
-    # if "### TESTS ###" in text:
-    #     parts = text.split("### TESTS ###")
-    #     sections["tests"] = parts[-1]
+    if "### INVESTIGATION ###" in text:
+        sections["investigation"] = text.split("### INVESTIGATION ###")[-1]
+
+    if "### REPORT ###" in text:
+        sections["report"] = text.split("### REPORT ###")[-1]
 
     return sections
 
+
 # Page config
-st.set_page_config(page_title="AI Code Crew", layout="wide")
+st.set_page_config(page_title="AI Market Research Crew", layout="wide")
 
 # Header
-st.title("🤖 AI Code Collaboration Crew")
-st.markdown("Generate → Review → Test → Create PR")
+st.title("🏙️ AI Market Research Crew")
+st.markdown("Research → Analyze → Investigate → Report")
 
 # Sidebar
 st.sidebar.header("⚙️ Settings")
 model = st.sidebar.selectbox("Model", ["Groq", "OpenAI"])
-create_pr = st.sidebar.checkbox("Auto Create PR")
+save_report = st.sidebar.checkbox("Save Report")
 
 # Input
-feature_request = st.text_area(
-    "💡 Enter Feature Request",
-    placeholder="Create a FastAPI TODO API"
+research_query = st.text_area(
+    "🔍 Enter Research Query",
+    placeholder="Best areas to invest in Bangalore real estate in 2026"
 )
 
 # Run button
-if st.button("Run AI Crew"):
+if st.button("Run Market Research"):
 
-    if not feature_request.strip():
-        st.warning("Please enter a feature request")
+    if not research_query.strip():
+        st.warning("Please enter a research query")
         st.stop()
 
     st.subheader("⚙️ Agent Execution")
 
-    # Placeholders for each agent
-    backend_box = st.empty()
-    review_box = st.empty()
-    test_box = st.empty()
+    analysis_box = st.empty()
+    investigation_box = st.empty()
+    report_box = st.empty()
 
-    with st.spinner("Running agents... ⏳"):
-        crew = build_crew(feature_request)
+    with st.spinner("Running research agents... ⏳"):
+        crew = build_crew(research_query)
         result = crew.kickoff()
 
     output_text = result.raw
     sections = split_sections(output_text)
 
-    # 👨‍💻 Backend Agent
-    st.markdown("### 👨‍💻 Backend Engineer")
-    stream_text(sections["code"] or output_text, backend_box)
+    # 📊 Analyst Output
+    st.markdown("### 📊 Market Analysis")
+    stream_text(sections["analysis"] or output_text, analysis_box)
 
-    # 🕵️ Reviewer
-    # st.markdown("### 🕵️ Code Reviewer")
-    # stream_text(sections["review"] or "No review output", review_box)
-    #
-    # # 🧪 Tester
-    # st.markdown("### 🧪 Test Engineer")
-    # stream_text(sections["tests"] or "No tests generated", test_box)
+    # 🔍 Investigator Output
+    st.markdown("### 🔍 Trend Investigation")
+    stream_text(sections["investigation"] or "No investigation output", investigation_box)
 
-    with st.spinner("Running agents... ⏳"):
-        crew = build_crew(feature_request)
-        result = crew.kickoff()
-
-        output_text = result.raw
-
-        sections = split_sections(output_text)
-
-        code = extract_code(sections["code"] or output_text)
-        # review = sections["review"]
-        # tests = sections["tests"]
+    # 📄 Final Report
+    st.markdown("### 📄 Final Report")
+    stream_text(sections["report"] or "No report generated", report_box)
 
     # Tabs
-    tab1, tab2, tab3, tab4 = st.tabs(
-        ["📄 Code", "🧠 Full Output", "🧪 Validation", "🚀 PR"]
+    tab1, tab2, tab3 = st.tabs(
+        ["📄 Report", "🧠 Full Output", "💾 Save"]
     )
 
-    # 📄 Code Tab
+    # 📄 Report Tab
     with tab1:
-        st.subheader("Generated Code")
-        st.code(code)
+        st.subheader("Market Research Report")
+        st.text(sections["report"] or output_text)
 
     # 🧠 Full Output
     with tab2:
         st.subheader("Agent Output")
         st.text(output_text)
 
-    # 🧪 Validation
+    # 💾 Save Report
     with tab3:
-        if "def " in code:
-            st.success("✅ Valid Python function detected")
-        else:
-            st.error("❌ Invalid code")
+        if sections["report"] or output_text:
+            if save_report:
+                tool = MarketResearchTool()
+                result = tool._run(report_content=sections["report"] or output_text)
 
-    # 🚀 PR Tab
-    with tab4:
-        if "def " in code:
-            if create_pr:
-                pr_tool = GitHubPRTool()
-                pr_url = pr_tool._run(file_content=code)
-
-                st.success("PR Created 🎉")
-                st.markdown(f"[View PR]({pr_url})")
+                st.success("Report Saved ✅")
+                st.text(result)
             else:
-                st.info("Enable PR creation from sidebar")
+                st.info("Enable report saving from sidebar")
         else:
-            st.warning("Fix code before PR")
-
-    # with tab5:
-    #     st.text(review)
+            st.warning("No report to save")

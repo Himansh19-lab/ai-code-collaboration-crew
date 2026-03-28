@@ -1,5 +1,5 @@
 [project]
-name = "ai-code-collaboration-crew"
+name = "TrendIQ"
 version = "0.1.0"
 description = "Multi-agent AI system for collaborative code generation, review, and testing using CrewAI"
 authors = [{ name = "Your Name" }]

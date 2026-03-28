@@ -1,21 +1,25 @@
 from crewai import Crew
 
-from src.agents.backend_engineer import get_backend_engineer
-from src.agents.reviewer import get_reviewer
-from src.agents.tester import get_tester
+from agents.researcher import get_research_agent
+from agents.analyst import get_analyst_agent
+from agents.investigator import get_trend_investigator_agent
+from agents.reporter import get_report_agent
 
-from src.tasks.coding_task import create_coding_task
-from src.tasks.review_task import create_review_task
-from src.tasks.testing_task import create_testing_task
+from tasks.researcher_task import researcher_task
+from tasks.analyst_task import analyst_task
+from tasks.investigator_task import investigator_task   
+from tasks.reporter_task  import reporter_task
 
 from src.agents.github_agent import get_github_agent
 from src.tasks.github_task import create_github_task
 
 
 def build_crew(feature_request: str):
-    backend = get_backend_engineer()
-    reviewer = get_reviewer()
-    tester = get_tester()
+    research = get_research_agent()
+    analyst = get_analyst_agent()
+    investigate = get_trend_investigator_agent
+    reporter = get_report_agent()
+
 
     coding_task = create_coding_task(backend, feature_request)
 

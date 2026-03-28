@@ -4,13 +4,13 @@ import os
 import uuid
 
 
-class GitHubPRTool(BaseTool):
-    name: str = "create_github_pr"
-    description: str = (
-        "Create a GitHub PR using the provided Python code as file content"
-    )
+class MarketResearchTool(BaseTool):
 
-    def _run(self, file_content: str) -> str:
+    name: str = "save_market_research_report"
+    description: str = ("Save market research report to local storage")
+
+
+    def _run(self, report_content: str) -> str:
         token = os.getenv("GITHUB_TOKEN")
         repo_name = os.getenv("GITHUB_REPO")
 
@@ -22,30 +22,15 @@ class GitHubPRTool(BaseTool):
         base = repo.get_branch("main")
         repo.create_git_ref(ref=f"refs/heads/{branch_name}", sha=base.commit.sha)
 
-        filename = "generated_code.py"
+        folder = Path("reports")
+        folder.mkdir(exist_ok=True)
 
-        try:
-            contents = repo.get_contents(filename, ref=branch_name)
-            repo.update_file(
-                contents.path,
-                "AI update",
-                file_content,
-                contents.sha,
-                branch=branch_name,
-            )
-        except:
-            repo.create_file(
-                filename,
-                "AI generated code",
-                file_content,
-                branch=branch_name,
-            )
+        file_name = f"market_report_{uuid.uuid4().hex[:6]}.txt"
+        file_path = folder / file_name
 
-        pr = repo.create_pull(
-            title="AI Generated Code Update",
-            body="Automated PR by CrewAI agents",
-            head=branch_name,
-            base="main",
-        )
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write(report_content)
 
-        return pr.html_url
+        return f"Report saved at: {file_path}"
+    
+    
